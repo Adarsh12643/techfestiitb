@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Techfest IIT Bombay | CA Program</title>
+    <!-- Three.js library import karna zaroori hai 3D graphics ke liye -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syncopate:wght@700&family=Poppins:wght@300;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      /* Basic reset aur font setup */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body,
+      html {
+        height: 100%;
+        font-family: "Poppins", sans-serif;
+        background-color: #000; /* Dark theme */
+        color: #fff;
+        overflow-x: hidden;
+        overscroll-behavior: none;
+      }
+
+      /* Canvas ko peeche fix karenge taki vo background jaisa kaam kare */
+      #bg-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: -1;
+      }
+
+      /* UI Elements jo canvas ke upar rahenge */
+      main {
+        position: absolute;
+        width: 100%;
+        z-index: 1;
+      }
+
+      section {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 2rem;
+        /* Halki si shadow taki text canvas ke upar dikhe */
+        background: linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0.8) 0%,
+          rgba(0, 0, 0, 0) 50%,
+          rgba(0, 0, 0, 0.8) 100%
+        );
+      }
+
+      h1 {
+        font-family: "Syncopate", sans-serif;
+        font-size: clamp(3rem, 8vw, 8rem);
+        text-transform: uppercase;
+        letter-spacing: 5px;
+        text-shadow:
+          0 0 20px rgba(0, 255, 255, 0.5),
+          0 0 40px rgba(255, 0, 255, 0.5);
+        margin-bottom: 1rem;
+      }
+
+      .hollow-text {
+        color: transparent;
+        -webkit-text-stroke: 2px #fff;
+        text-shadow: none;
+      }
+
+      p {
+        font-size: clamp(1rem, 2vw, 1.5rem);
+        max-width: 600px;
+        color: #b3b3b3;
+        line-height: 1.6;
+        backdrop-filter: blur(5px);
+        padding: 20px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .scroll-indicator {
+        position: absolute;
+        bottom: 50px;
+        left: 50%;
+        transform: translateX(-50%);
+        animation: bounce 2s infinite;
+        font-size: 1.2rem;
+        letter-spacing: 2px;
+        color: #0ff;
+      }
+
+      @keyframes bounce {
+        0%,
+        20%,
+        50%,
+        80%,
+        100% {
+          transform: translateY(0) translateX(-50%);
+        }
+        40% {
+          transform: translateY(-20px) translateX(-50%);
+        }
+        60% {
+          transform: translateY(-10px) translateX(-50%);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 3D WebGL Canvas -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Scrollable Content -->
+    <main>
+      <section>
+        <h1>Techfest IITB</h1>
+        <p>
+          Asia's Largest Science & Technology Festival. Apne college me Techfest
+          ka official face banein aur tech revolution ko lead karein.
+        </p>
+        <div class="scroll-indicator">Scroll to Explore ↓</div>
+      </section>
+
+      <section>
+        <h1 class="hollow-text">CA Program</h1>
+        <p>
+          Campus Ambassador program ek platform hai jahan aap leadership aur
+          management skills develop kar sakte hain. Be the bridge between IIT
+          Bombay and your campus.
+        </p>
+      </section>
+
+      <section>
+        <h1>Exclusive Perks</h1>
+        <p>
+          Official Techfest IIT Bombay certificates, exclusive merchandise,
+          internship opportunities aur premium workshops ka free access paayein.
+        </p>
+      </section>
+
+      <section>
+        <h1 class="hollow-text">Apply Now</h1>
+        <p>
+          Future leaders ki is journey me shamil hon. Apne college ko represent
+          karein aur Techfest ki legacy ka hissa banein.
+        </p>
+      </section>
+    </main>
+
+    <script>
+      // Setup Three.js Scene, Camera aur Renderer
+      const canvas = document.querySelector("#bg-canvas");
+      const scene = new THREE.Scene();
+
+      // Camera setup (Field of View, Aspect Ratio, Near, Far clipping)
+      const camera = new THREE.PerspectiveCamera(
+        75,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        1000,
+      );
+
+      const renderer = new THREE.WebGLRenderer({
+        canvas: canvas,
+        antialias: true,
+        alpha: true, // Background transparent rakhne ke liye
+      });
+
+      renderer.setPixelRatio(window.devicePixelRatio); // High res display ke liye
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      // Camera ko thoda peeche rakha hai
+      camera.position.z = 50;
+
+      // ==========================================
+      // 1. Particles (Taare/Galaxy) Banayenge
+      // ==========================================
+      const particlesGeometry = new THREE.BufferGeometry();
+      const particlesCount = 8000; // 8000 particles
+
+      // X, Y, Z positions store karne ke liye array
+      const posArray = new Float32Array(particlesCount * 3);
+      // Har particle ka color store karne ke liye array
+      const colorsArray = new Float32Array(particlesCount * 3);
+
+      for (let i = 0; i < particlesCount * 3; i++) {
+        // Random positions - spread out karne ke liye
+        posArray[i] = (Math.random() - 0.5) * 200;
+
+        // Neon colors generate karenge (Cyan and Magenta ki taraf)
+        if (i % 3 === 0) colorsArray[i] = Math.random(); // R
+        if (i % 3 === 1) colorsArray[i] = Math.random() * 0.5 + 0.5; // G (Zyada Cyan)
+        if (i % 3 === 2) colorsArray[i] = Math.random() * 0.8 + 0.2; // B (Zyada Blue/Magenta)
+      }
+
+      particlesGeometry.setAttribute(
+        "position",
+        new THREE.BufferAttribute(posArray, 3),
+      );
+      particlesGeometry.setAttribute(
+        "color",
+        new THREE.BufferAttribute(colorsArray, 3),
+      );
+
+      // Material kaisa dikhega
+      const particlesMaterial = new THREE.PointsMaterial({
+        size: 0.2,
+        vertexColors: true,
+        blending: THREE.AdditiveBlending, // Glow effect ke liye
+        transparent: true,
+      });
+
+      // Mesh create karke scene me add kar diya
+      const particleMesh = new THREE.Points(
+        particlesGeometry,
+        particlesMaterial,
+      );
+      scene.add(particleMesh);
+
+      // ==========================================
+      // 2. Ek Bada Center Object (Wireframe Torus)
+      // ==========================================
+      const torusGeometry = new THREE.TorusKnotGeometry(10, 3, 100, 16);
+      const torusMaterial = new THREE.MeshBasicMaterial({
+        color: 0xff00ff,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.1,
+      });
+      const torus = new THREE.Mesh(torusGeometry, torusMaterial);
+      scene.add(torus);
+
+      // ==========================================
+      // 3. Mouse aur Scroll Tracking
+      // ==========================================
+      let mouseX = 0;
+      let mouseY = 0;
+      let targetX = 0;
+      let targetY = 0;
+      let scrollY = 0;
+      let targetScrollY = 0;
+
+      // Window ka center point
+      const windowHalfX = window.innerWidth / 2;
+      const windowHalfY = window.innerHeight / 2;
+
+      document.addEventListener("mousemove", (event) => {
+        mouseX = event.clientX - windowHalfX;
+        mouseY = event.clientY - windowHalfY;
+      });
+
+      document.addEventListener("scroll", () => {
+        targetScrollY = window.scrollY;
+      });
+
+      // Resize handle karna
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // ==========================================
+      // 4. Animation Loop (Ye har frame par chalega)
+      // ==========================================
+      const clock = new THREE.Clock();
+
+      function animate() {
+        // Browser ko batayenge ki next frame render kare
+        requestAnimationFrame(animate);
+
+        const elapsedTime = clock.getElapsedTime();
+
+        // Smooth Scroll transition (Lerp interpolation)
+        scrollY += (targetScrollY - scrollY) * 0.05;
+
+        // Smooth Mouse transition (Lerp interpolation)
+        targetX = mouseX * 0.001;
+        targetY = mouseY * 0.001;
+
+        // Particles ko ghumaenge
+        particleMesh.rotation.y += 0.001;
+        particleMesh.rotation.x += 0.0005;
+
+        // Torus ko ghumaenge
+        torus.rotation.y = elapsedTime * 0.5;
+        torus.rotation.x = elapsedTime * 0.2;
+
+        // SCROLL PARALLAX: Camera ko Z aur Y axis me move karenge scroll par
+        camera.position.z = 50 - scrollY * 0.05; // Andar ghusenge space me
+        camera.position.y = -(scrollY * 0.01);
+
+        // MOUSE PARALLAX: Camera ko halka rotate karenge mouse pos ke hisaab se
+        camera.rotation.y += 0.05 * (targetX - camera.rotation.y);
+        camera.rotation.x += 0.05 * (targetY - camera.rotation.x);
+
+        // Scene render karo
+        renderer.render(scene, camera);
+      }
+
+      // Jab page load ho jaye, animation start kar do
+      window.onload = () => {
+        animate();
+      };
+    </script>
+  </body>
+</html>
